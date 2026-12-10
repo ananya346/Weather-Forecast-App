@@ -1,0 +1,326 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Weather Forecast App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="{% if weather %}{{ weather.weather[0].main | lower }}{% endif %}">
+
+    <div class="container">
+
+        <h1>Weather Forecast App</h1>
+        <p>Check the weather of your city</p>
+
+        <form method="POST" onsubmit="saveSearch(document.querySelector('input[name=city]').value.trim()); showLoading()">
+
+            <input type="text" name="city"
+                placeholder="Enter city name"
+                required minlength="2" maxlength="50"
+                pattern=".*\S.*"
+                value="{{ request.form.get('city', '') }}">
+
+            <button type="submit">Search Weather</button>
+
+            <button type="button" onclick="getMyLocation()">
+               Use My Location
+            </button>
+
+            <button type="button" class="clear-button" onclick="clearWeather()">Clear</button>
+
+        </form>
+
+        <div class="search-history">
+            <h3>Recent Searches</h3>
+            <ul id="history-list"></ul>
+        </div>
+
+        <div id="loading-message" style="display: none;">
+            <div class="spinner"></div>
+            <p>Fetching weather data...</p>
+        </div>
+
+        <div id="weather-result">
+
+            {% if error %}
+                <div class="error-message">{{ error }}</div>
+            {% endif %}
+
+            {% if weather %}
+
+                <div class="current-weather">
+
+                    <h2>{{ weather.name }}</h2>
+
+                    <p class="weather-description">
+                        {{ weather.weather[0].description | title }}
+                    </p>
+
+                    <p id="datetime"></p>
+
+                    {% set condition = weather.weather[0].main %}
+
+                    <div class="weather-icon">
+                        {% if condition == "Clear" %}
+                            ☀️
+                        {% elif condition == "Clouds" %}
+                            ☁️
+                        {% elif condition == "Rain" %}
+                            🌧️
+                        {% elif condition == "Drizzle" %}
+                            🌦️
+                        {% elif condition == "Thunderstorm" %}
+                            ⛈️
+                        {% elif condition == "Snow" %}
+                            ❄️
+                        {% elif condition in ["Mist", "Fog", "Haze", "Smoke", "Dust", "Sand", "Ash"] %}
+                            🌫️
+                        {% elif condition in ["Squall", "Tornado"] %}
+                            🌪️
+                        {% else %}
+                            🌤️
+                        {% endif %}
+                    </div>
+
+                    <h3>{{ "%.1f"|format(weather.main.temp) }} °C</h3>
+
+                    <p>Feels like {{ "%.1f"|format(weather.main.feels_like) }} °C</p>
+
+                </div>
+
+                <div class="weather-details">
+
+                    <div class="weather-card">
+                        <span class="card-icon">🌡️</span>
+                        <h4>Feels Like</h4>
+                        <p>{{ "%.1f"|format(weather.main.feels_like) }} °C</p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">💧</span>
+                        <h4>Humidity</h4>
+                        <p>{{ weather.main.humidity }}%</p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">💨</span>
+                        <h4>Wind Speed</h4>
+                        <p>{{ "%.1f"|format(weather.wind.speed) }} m/s</p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">🧭</span>
+                        <h4>Wind Direction</h4>
+                        <p>
+                            {% set direction = weather.wind.deg %}
+                            {% if direction >= 337.5 or direction < 22.5 %}
+                                North
+                            {% elif direction < 67.5 %}
+                                North-East
+                            {% elif direction < 112.5 %}
+                                East
+                            {% elif direction < 157.5 %}
+                                South-East
+                            {% elif direction < 202.5 %}
+                                South
+                            {% elif direction < 247.5 %}
+                                South-West
+                            {% elif direction < 292.5 %}
+                                West
+                            {% else %}
+                                North-West
+                            {% endif %}
+                            ({{ weather.wind.deg }}°)
+                        </p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">🌅</span>
+                        <h4>Sunrise</h4>
+                        <p>{{ weather.sys.sunrise | datetimeformat }}</p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">🌇</span>
+                        <h4>Sunset</h4>
+                        <p>{{ weather.sys.sunset | datetimeformat }}</p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">📊</span>
+                        <h4>Pressure</h4>
+                        <p>{{ weather.main.pressure }} hPa</p>
+                    </div>
+
+                    <div class="weather-card">
+                        <span class="card-icon">👁️</span>
+                        <h4>Visibility</h4>
+                        <p>{{ weather.visibility / 1000 }} km</p>
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            {% if forecast %}
+
+                <div class="forecast-section">
+
+                    <h2>5-Day Weather Forecast</h2>
+
+                    <div class="forecast-container">
+
+                        {% for day in forecast %}
+
+                            <div class="forecast-card">
+
+                                <h3>{{ day.dt_txt[:10] }}</h3>
+
+                                {% set condition = day.weather[0].main %}
+
+                                <div class="weather-icon">
+                                    {% if condition == "Clear" %}
+                                        ☀️
+                                    {% elif condition == "Clouds" %}
+                                        ☁️
+                                    {% elif condition == "Rain" %}
+                                        🌧️
+                                    {% elif condition == "Drizzle" %}
+                                        🌦️
+                                    {% elif condition == "Thunderstorm" %}
+                                        ⛈️
+                                    {% elif condition == "Snow" %}
+                                        ❄️
+                                    {% elif condition in ["Mist", "Fog", "Haze", "Smoke", "Dust", "Sand", "Ash"] %}
+                                        🌫️
+                                    {% elif condition in ["Squall", "Tornado"] %}
+                                        🌪️
+                                    {% else %}
+                                        🌤️
+                                    {% endif %}
+                                </div>
+
+                                <p>Temperature: {{ "%.1f"|format(day.main.temp) }} °C</p>
+                                <p>Feels Like: {{ "%.1f"|format(day.main.feels_like) }} °C</p>
+                                <p>Humidity: {{ day.main.humidity }}%</p>
+                                <p>Wind Speed: {{ "%.1f"|format(day.wind.speed) }} m/s</p>
+                                <p>Weather: {{ day.weather[0].description | title }}</p>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <div class="about-section">
+            <h2>About This App</h2>
+            <p>
+                This Weather Forecast App provides real-time weather
+                information and a 5-day forecast for cities around
+                the world. It displays temperature, humidity, wind
+                speed, pressure, sunrise, sunset, and other weather details.
+            </p>
+        </div>
+        <footer class="footer">
+          <p>© 2026 Weather Forecast App | Built with Python, Flask & OpenWeather API</p>
+        </footer>
+
+    </div>
+
+    <script>
+
+        function updateDateTime() {
+            const datetimeElement = document.getElementById("datetime");
+
+            if (datetimeElement) {
+                const now = new Date();
+
+                datetimeElement.innerHTML =
+                    now.toLocaleDateString() + " | " +
+                    now.toLocaleTimeString();
+            }
+        }
+
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        function showLoading() {
+            document.getElementById("loading-message").style.display = "block";
+        }
+        function getMyLocation() {
+           if (navigator.geolocation) {
+             navigator.geolocation.getCurrentPosition(
+                function(position) {
+                  const latitude = position.coords.latitude;
+                  const longitude = position.coords.longitude;
+
+                  const cityInput = document.querySelector('input[name="city"]');
+
+                  cityInput.value = latitude + "," + longitude;
+
+                  document.querySelector("form").requestSubmit();
+            },
+            function() {
+                alert("Unable to access your location. Please allow location permission.");
+            }
+        );
+    } else {
+        alert("Geolocation is not supported by your browser.");
+    }
+}
+
+        function clearWeather() {
+            document.querySelector('input[name="city"]').value = "";
+            document.getElementById("weather-result").innerHTML = "";
+            document.getElementById("loading-message").style.display = "none";
+        }
+
+        function saveSearch(city) {
+            let history = JSON.parse(localStorage.getItem("searchHistory")) || [];
+
+            if (!history.includes(city)) {
+                history.unshift(city);
+            }
+
+            history = history.slice(0, 5);
+
+            localStorage.setItem("searchHistory", JSON.stringify(history));
+        }
+
+        function displayHistory() {
+            let history = JSON.parse(localStorage.getItem("searchHistory")) || [];
+
+            let historyList = document.getElementById("history-list");
+
+            historyList.innerHTML = "";
+
+            history.forEach(function(city) {
+                let item = document.createElement("li");
+
+                let link = document.createElement("button");
+                link.textContent = city;
+                link.type = "button";
+
+                link.onclick = function() {
+                    document.querySelector('input[name="city"]').value = city;
+                    document.querySelector("form").requestSubmit();
+                };
+
+                item.appendChild(link);
+                historyList.appendChild(item);
+            });
+        }
+
+        displayHistory();
+
+    </script>
+
+</body>
+</html>
